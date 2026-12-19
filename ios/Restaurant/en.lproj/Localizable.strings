@@ -1,0 +1,5 @@
+"no_page" = "No connection";
+"no_page_text" = "Please check the internet and try again.";
+"retry" = "Try again";
+"closed_app" = "Orders do not ring now";
+"closed_app_text" = "New orders ring only while this app is open. Please open it again.";

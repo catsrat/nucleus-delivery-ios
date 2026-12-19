@@ -1,0 +1,89 @@
+# The three iPhone apps. Made into an Xcode project with:  xcodegen --spec ios/project.yml
+#   ND_BASE: the server the apps talk to. Debug builds (tests) talk to a server on the same Mac.
+name: NucleusDelivery
+options:
+  bundleIdPrefix: app.nucleustech.delivery
+  deploymentTarget: { iOS: "16.0" }
+  developmentLanguage: en
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ND_BASE: "https://nucleus-delivery.fly.dev"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    GENERATE_INFOPLIST_FILE: NO
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
+  configs:
+    Debug: { ND_BASE: "http://localhost:5130" }
+
+targetTemplates:
+  App:
+    type: application
+    platform: iOS
+    sources:
+      - path: Shared
+      - path: ${target_name}
+    info:
+      path: ${target_name}/Info.plist
+      properties: &info
+        NDBase: $(ND_BASE)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, de]
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false, UISceneConfigurations: {} }
+        NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
+
+targets:
+  Driver:
+    templates: [App]
+    settings: { PRODUCT_BUNDLE_IDENTIFIER: app.nucleustech.delivery.driver, PRODUCT_NAME: NucleusDriver }
+    info:
+      path: Driver/Info.plist
+      properties:
+        <<: *info
+        CFBundleDisplayName: Nucleus Driver
+        UIBackgroundModes: [location, audio]
+        NSLocationWhenInUseUsageDescription: "Only during your shift: to offer you deliveries nearby, to show you the way, and so that the guest sees where the food is."
+        NSLocationTemporaryUsageDescriptionDictionary: { Shift: "The exact position is needed to tell you every turn." }
+        NSCameraUsageDescription: "For a photo of the bag, when a guest has no code or something happened."
+        NSPhotoLibraryUsageDescription: "To choose a photo of the bag."
+  Restaurant:
+    templates: [App]
+    settings: { PRODUCT_BUNDLE_IDENTIFIER: app.nucleustech.delivery.restaurant, PRODUCT_NAME: NucleusKitchen }
+    info:
+      path: Restaurant/Info.plist
+      properties:
+        <<: *info
+        CFBundleDisplayName: Nucleus Kitchen
+        UIBackgroundModes: [remote-notification]
+        NSCameraUsageDescription: "For photos of your dishes."
+        NSPhotoLibraryUsageDescription: "To choose photos of your dishes."
+  Guest:
+    templates: [App]
+    settings: { PRODUCT_BUNDLE_IDENTIFIER: app.nucleustech.delivery.guest, PRODUCT_NAME: NucleusDelivery }
+    info:
+      path: Guest/Info.plist
+      properties:
+        <<: *info
+        CFBundleDisplayName: Nucleus Delivery
+        CFBundleURLTypes: [{ CFBundleURLName: app.nucleustech.delivery.guest, CFBundleURLSchemes: [nucleus-delivery] }]
+  PhoneTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [PhoneTests]
+    settings: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: app.nucleustech.delivery.tests, TEST_TARGET_NAME: Driver }
+    dependencies: [{ target: Driver }, { target: Restaurant }, { target: Guest }]
+
+schemes:
+  All:
+    build: { targets: { Driver: all, Restaurant: all, Guest: all, PhoneTests: [test] } }
+    test: { config: Debug, targets: [PhoneTests] }
+    archive: { config: Release }

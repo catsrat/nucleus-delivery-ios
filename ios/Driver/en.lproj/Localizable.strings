@@ -1,0 +1,7 @@
+"no_page" = "No connection";
+"no_page_text" = "Please check the internet and try again.";
+"retry" = "Try again";
+"app" = "Nucleus Driver";
+"signed_out" = "You were signed out. Please open the app.";
+"offer" = "New delivery";
+"offer_text" = "Pick up at %@. Tap to take it.";

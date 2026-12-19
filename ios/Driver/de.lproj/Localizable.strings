@@ -1,0 +1,7 @@
+"no_page" = "Keine Verbindung";
+"no_page_text" = "Bitte prüfe das Internet und versuch es noch einmal.";
+"retry" = "Noch einmal";
+"app" = "Nucleus Fahrer";
+"signed_out" = "Du wurdest abgemeldet. Bitte öffne die App.";
+"offer" = "Neue Lieferung";
+"offer_text" = "Abholen bei %@. Zum Übernehmen tippen.";

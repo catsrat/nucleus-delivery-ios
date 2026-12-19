@@ -1,0 +1,30 @@
+# Builds the three apps and tries them on a virtual iPhone.
+name: iPhone apps test
+on:
+  workflow_dispatch:
+  push:
+permissions:
+  contents: read
+concurrency: { group: test, cancel-in-progress: true }
+jobs:
+  phone:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Project
+        run: |
+          xcodebuild -version; HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen >/dev/null; xcodegen --spec ios/project.yml --quiet
+      - name: Build
+        run: |
+          set -o pipefail; D=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])"); echo "D=$D" >> "$GITHUB_ENV"; (xcrun simctl boot "$D" || true) &
+          xcodebuild build-for-testing -project ios/NucleusDelivery.xcodeproj -scheme All -destination "id=$D" -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|warning: .*swift|BUILD|\*\*" | sort -u | head -60
+      - name: Ride on the virtual iPhone
+        run: |
+          (python3 ios/stand-in/server.py 5130 > server.log 2>&1 &) ; for i in $(seq 20); do curl -fsS localhost:5130/health >/dev/null 2>&1 && break; sleep 0.5; done
+          set -o pipefail; xcodebuild test-without-building -project ios/NucleusDelivery.xcodeproj -scheme All -destination "id=$D" -derivedDataPath ios/build -resultBundlePath result.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|Test Case|SAID|Executed|\*\*" | head -80
+      - if: always()
+        run: tail -5 server.log || true; mkdir -p shots; xcrun xcresulttool export attachments --path result.xcresult --output-path shots || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: iphone-shots, path: shots, retention-days: 7 }

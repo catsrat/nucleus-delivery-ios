@@ -1,0 +1,5 @@
+"no_page" = "Keine Verbindung";
+"no_page_text" = "Bitte prüfe das Internet und versuch es noch einmal.";
+"retry" = "Noch einmal";
+"closed_app" = "Bestellungen klingeln nicht";
+"closed_app_text" = "Neue Bestellungen klingeln nur, solange diese App offen ist. Bitte öffne sie wieder.";
