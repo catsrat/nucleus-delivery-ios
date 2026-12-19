@@ -1,9 +1,12 @@
+import CoreLocation
 import XCTest
 
 /// The three apps on a virtual iPhone against a server on the same Mac (run.py on port 5130 with sample data, or the stand-in).
 final class PhoneTests: XCTestCase {
     private let base = "http://localhost:5130", board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-    private lazy var office = Who(base, "Nucleus"), kitchen = Who(base, "Saigon Bowl"), guest = Who(base, nil)
+    private lazy var office = Who(base, "Nucleus")
+    private lazy var kitchen = Who(base, "Saigon Bowl")
+    private lazy var guest = Who(base, nil)
 
     override func setUp() { continueAfterFailure = false; XCUIDevice.shared.orientation = .portrait }
 
@@ -61,9 +64,9 @@ final class PhoneTests: XCTestCase {
         a.terminate(); a.launch(); until("still signed in after a restart") { seen(a).contains("kitchen on") }
     }
 
-    func test3Guest() throws {
+    func test3Guest() {
         let a = XCUIApplication(bundleIdentifier: "app.nucleustech.delivery.guest"); a.launch(); XCTAssertTrue(a.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'Frankfurt'")).firstMatch.waitForExistence(timeout: 30)); shot("g1")
-        let t = order(true); guard #available(iOS 16.4, *) else { throw XCTSkip() }
+        let t = order(true)
         a.open(URL(string: "nucleus-delivery://o/\(t)")!); for b in ["Open", "Öffnen"] where board.buttons[b].waitForExistence(timeout: 2) { board.buttons[b].tap() }
         XCTAssertTrue(a.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'Waiting for the restaurant' OR label CONTAINS[c] 'Warten auf das Restaurant'")).firstMatch.waitForExistence(timeout: 20), "link from the payment page"); until("follows the order") { seen(a).contains("follow") }; shot("g2")
         kitchen("/api/r/orders/\(first("placed"))/accept", ["minutes": 10]); XCTAssertTrue(a.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'being cooked' OR label CONTAINS[c] 'wird gekocht'")).firstMatch.waitForExistence(timeout: 20)); shot("g3")

@@ -78,6 +78,7 @@ targets:
   PhoneTests:
     type: bundle.ui-testing
     platform: iOS
+    deploymentTarget: "17.0"
     sources: [PhoneTests]
     settings: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: app.nucleustech.delivery.tests, TEST_TARGET_NAME: Driver }
     dependencies: [{ target: Driver }, { target: Restaurant }, { target: Guest }]
