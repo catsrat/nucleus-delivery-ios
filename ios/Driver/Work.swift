@@ -11,7 +11,7 @@ import UserNotifications
 
     private unowned let shell: Shell
     private let places = CLLocationManager(), guide = Guide(), voice = AVSpeechSynthesizer()
-    private var wanted = false, on = false, last: CLLocation?, sent = Date.distantPast, rung = 0, loop: Task<Void, Never>?
+    private var wanted = false, on = false, last: CLLocation?, sent = Date.distantPast, rung = 0, loud = false, loop: Task<Void, Never>?
     private var talks = true, german = Locale.preferredLanguages.first?.hasPrefix("de") == true
     private static let bells = (0..<5).map { "offer\($0)" }
 
@@ -26,8 +26,8 @@ import UserNotifications
         default: wanted = false; end()
         }
     }
-    func shown() { Push.clear(Work.bells); if wanted { begin() } }
-    func hidden() { }
+    func shown() { Push.clear(Work.bells); loud = false; if wanted { begin() } }
+    func hidden() { if on { Task { await look() } } }      // put away without an answer: an offer that still stands has to ring now
 
     private func page(_ state: String, _ l: CLLocation? = nil) { shell.js(String(format: "window.ndGps&&ndGps('%@',%.6f,%.6f)", locale: Locale(identifier: "en_US_POSIX"), state, l?.coordinate.latitude ?? 0, l?.coordinate.longitude ?? 0)) }
 
@@ -82,11 +82,12 @@ import UserNotifications
     }
     /// No name and no address of the guest: it can be read on the locked screen.
     private func ring(_ id: Int, _ shop: String) {
-        if rung == id { return }
-        rung = id; shell.note("ring"); if UIApplication.shared.applicationState == .active { return }      // the open page rings by itself
+        if rung != id { rung = id; loud = false; shell.note("ring") }
+        if loud || UIApplication.shared.applicationState == .active { return }      // the open page rings by itself
+        loud = true
         for (i, b) in Work.bells.enumerated() { Push.local(b, say("offer"), say("offer_text", shop), sound: UNNotificationSound(named: UNNotificationSoundName("ring.wav")), after: 0.1 + Double(i) * 9, urgent: true) }
     }
-    private func quiet() { if rung != 0 { rung = 0; Push.clear(Work.bells) } }
+    private func quiet() { if rung != 0 { rung = 0; loud = false; Push.clear(Work.bells) } }
 
     // ---- the voice: street names only, never the guest's name. Music becomes quieter for a moment.
     private func speak(_ l: CLLocation) {

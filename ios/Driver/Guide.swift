@@ -9,7 +9,7 @@ final class Guide {
 
     private(set) var leg = ""
     private var name = "", way: [[Double]] = [], along: [Double] = [], steps: [Step] = [], maybe: [Spot]?, said = Set<String>()
-    private var done = 0.0, speed = 4.5, last: (lon: Double, lat: Double, t: Double)?, left = 0.0, to = 0.0, off = 0, again = false, away = false, next: Step?, then: Step?
+    private var done = 0.0, speed = 4.5, top = 4.5, gap = 0.0, last: (lon: Double, lat: Double, t: Double)?, left = 0.0, to = 0.0, off = 0, again = false, away = false, next: Step?, then: Step?
 
     private static func dist(_ a: [Double], _ b: [Double]) -> Double { let x = (a[0] - b[0]) * R * K, y = (a[1] - b[1]) * R; return (x * x + y * y).squareRoot() }
 
@@ -20,14 +20,14 @@ final class Guide {
         self.leg = leg; self.name = name; way = path; self.steps = steps; along = [0]
         for i in 1..<path.count { along.append(along[i - 1] + Guide.dist(path[i - 1], path[i])) }
         done = 0; maybe = nil; off = 0; said = fresh ? [] : ["start"]; again = !fresh
-        if fresh { last = nil; speed = 4.5 }
+        if fresh { last = nil; speed = 4.5; top = 4.5; gap = 0 }
     }
     func stop() { leg = ""; way = [] }
 
     @discardableResult func move(_ lat: Double, _ lon: Double, _ t: Double) -> Bool {
         if way.isEmpty { return false }
         let p = [lon, lat], fresh = last == nil || t > last!.t, K = Guide.K
-        if let l = last, t > l.t { let v = Guide.dist([l.lon, l.lat], p) / (t - l.t); if v < 15 { speed = speed * 0.7 + v * 0.3 } }
+        if let l = last, t > l.t { let v = Guide.dist([l.lon, l.lat], p) / (t - l.t); if v < 15 { speed = speed * 0.7 + v * 0.3 }; gap = min(10, max(t - l.t, gap * 0.6)); top = max(speed, top * 0.93) }
         var near: [Spot] = []
         for i in 0..<(way.count - 1) {
             let a = way[i], b = way[i + 1], x = (b[0] - a[0]) * K, y = b[1] - a[1], l = x * x + y * y
@@ -66,12 +66,12 @@ final class Guide {
         }
         if left < 25 { if said.insert("there").inserted { out.append(de ? "Du bist da." : "You have arrived.") }; return out }
         guard let n = next else { return out }
-        let key = "\(Guide.whole(n.at))", text = de ? n.de : n.en, near = max(28, speed * 6.5)
+        let key = "\(Guide.whole(n.at))", text = de ? n.de : n.en, near = max(28, speed * 6.5, gap > 2 ? top * (gap + 2.5) + 10 : 0)
         if to <= near {
             said.insert("far" + key)
             if said.insert("near" + key).inserted {
                 let more = then.map { (de ? ", und gleich danach " : ", and right after that ") + (de ? $0.de : $0.en).components(separatedBy: ",")[0] } ?? ""
-                out.append("\(de ? "Jetzt" : "Now") \(text)\(more).")
+                let when = to > 60 ? "In \(Guide.round(to)) \(de ? "Metern" : "metres")" : de ? "Jetzt" : "Now"; out.append("\(when) \(text)\(more).")
             }
             if let t = then { said.insert("far\(Guide.whole(t.at))") }
         } else if to <= 230, to > near + 35, said.insert("far" + key).inserted { out.append("In \(Guide.round(to)) \(de ? "Metern" : "metres") \(text).") }
