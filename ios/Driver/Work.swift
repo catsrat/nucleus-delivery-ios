@@ -7,6 +7,7 @@ import UserNotifications
 /// iOS lets an app go on in the background as long as it uses the location, and shows that at the top of the screen. The server decides whether the shift is running.
 @MainActor final class Work: NSObject, CLLocationManagerDelegate, AVSpeechSynthesizerDelegate {
     static let name = "NucleusDriver", bridge = "NDApp", home = "/driver", offers = ["start", "stop", "voice"], goesBack = false
+    static let launch: UIColor = .white      // until the page is there
     static func link(_ u: URL) -> String? { nil }
 
     private unowned let shell: Shell

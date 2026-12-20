@@ -14,13 +14,13 @@ final class Shell: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 #endif
 
     override func viewDidLoad() {
-        super.viewDidLoad(); Shell.now = self; view.backgroundColor = .white; overrideUserInterfaceStyle = .light
+        super.viewDidLoad(); Shell.now = self; view.backgroundColor = Work.launch; overrideUserInterfaceStyle = .light
         let c = WKWebViewConfiguration(); c.allowsInlineMediaPlayback = true; c.mediaTypesRequiringUserActionForPlayback = []; c.applicationNameForUserAgent = "Version/18.0 Mobile/15E148 Safari/604.1 \(Work.name)/1"
         // the same names as in the Android apps, so the page does not care which phone it runs on
         let offers = Work.offers.map { "\($0): (...a) => p('\($0)', ...a)" }.joined(separator: ", ")
         c.userContentController.addUserScript(WKUserScript(source: "(() => { const p = (n, ...a) => webkit.messageHandlers.nd.postMessage([n, ...a]); window.\(Work.bridge) = { \(offers) }; })()", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         c.userContentController.add(Weak(self), name: "nd")
-        web = WKWebView(frame: .zero, configuration: c); web.navigationDelegate = self; web.uiDelegate = self; web.allowsBackForwardNavigationGestures = Work.goesBack; web.scrollView.bounces = false
+        web = WKWebView(frame: .zero, configuration: c); web.navigationDelegate = self; web.uiDelegate = self; web.allowsBackForwardNavigationGestures = Work.goesBack; web.scrollView.bounces = false; web.isOpaque = false; web.backgroundColor = .clear; web.scrollView.backgroundColor = .clear
         web.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(web); let g = view.safeAreaLayoutGuide
         NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo: g.topAnchor), web.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor), web.leadingAnchor.constraint(equalTo: g.leadingAnchor), web.trailingAnchor.constraint(equalTo: g.trailingAnchor)])
 #if DEBUG
@@ -30,6 +30,9 @@ final class Shell: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         noPage(); Api.it.watch(c.websiteDataStore.httpCookieStore); work = Work(self); load(first ?? Work.home)
     }
     override var preferredStatusBarStyle: UIStatusBarStyle { .darkContent }
+
+    /// The colour of the start is over: the page says so, or it is there for a while already.
+    func calm() { view.backgroundColor = .white; web.isOpaque = true; web.backgroundColor = .white; web.scrollView.backgroundColor = .white }
 
     private func load(_ path: String) { if let u = URL(string: path, relativeTo: base)?.absoluteURL, ours(u) { web.load(URLRequest(url: u)) } }
     func open(path: String) {
@@ -95,8 +98,8 @@ final class Shell: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
     }
     private func again() { if web.url == nil || !ours(web.url) { load(Work.home) } else { web.reload() } }
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) {
-        let c = (e as NSError).code; if c != NSURLErrorCancelled && c != 102 { broken.isHidden = false; web.isHidden = true }      // 102: we took the file ourselves
+        let c = (e as NSError).code; if c != NSURLErrorCancelled && c != 102 { calm(); broken.isHidden = false; web.isHidden = true }      // 102: we took the file ourselves
     }
-    func webView(_ w: WKWebView, didFinish n: WKNavigation!) { broken.isHidden = true; web.isHidden = false; Api.it.read(w.configuration.websiteDataStore.httpCookieStore) }
+    func webView(_ w: WKWebView, didFinish n: WKNavigation!) { broken.isHidden = true; web.isHidden = false; DispatchQueue.main.asyncAfter(deadline: .now() + 5.6) { [weak self] in self?.calm() }; Api.it.read(w.configuration.websiteDataStore.httpCookieStore) }
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { again() }      // iOS took the memory of the page: bring it back
 }

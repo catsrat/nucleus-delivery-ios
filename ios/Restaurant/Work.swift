@@ -6,6 +6,7 @@ import UserNotifications
 /// iOS does not let an app wait for orders in the background. When our server can send messages through Apple, the closed app rings with those; until then it says clearly that it has to stay open.
 @MainActor final class Work: NSObject {
     static let name = "NucleusKitchen", bridge = "NDKitchen", home = "/restaurant", offers = ["start", "stop", "look"], goesBack = false
+    static let launch: UIColor = .white      // until the page is there
     static func link(_ u: URL) -> String? { nil }
 
     private unowned let shell: Shell

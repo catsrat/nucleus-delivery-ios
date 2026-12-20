@@ -74,6 +74,7 @@ targets:
       properties:
         <<: *info
         CFBundleDisplayName: Hapzo
+        UILaunchScreen: { UIColorName: Launch }
         CFBundleURLTypes: [{ CFBundleURLName: app.nucleustech.delivery.guest, CFBundleURLSchemes: [nucleus-delivery] }]
   PhoneTests:
     type: bundle.ui-testing
