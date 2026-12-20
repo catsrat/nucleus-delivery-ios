@@ -69,9 +69,15 @@ import UserNotifications
         let (c, j) = await Api.it.call("/api/d/state"); guard on else { return }
         if [301, 302, 401, 403].contains(c) { Push.local("out", say("app"), say("signed_out"), sound: .default); wanted = false; return end() }
         guard c == 200 else { return }      // no network: the next look tries again
-        if j["shift"] == nil || j["shift"] is NSNull { wanted = false; return end() }
+        if j["shift"] == nil || j["shift"] is NSNull {      // over: ended by the driver, the office or, when nobody was there, by the server
+            if let why = j["why"] as? String, why != "time" { Push.local("out", say("ask_ended"), say("ask_ended_text"), sound: .default) }
+            wanted = false; return end()
+        }
         let t = j["trip"] as? [String: Any], step = t?["trip"] as? String ?? "", shop = (t?["shop"] as? [String: Any])?["name"] as? String ?? "", id = t?["id"] as? Int ?? 0
-        if step == "offered" { ring(id, shop) } else { quiet() }
+        let ask = (j["ask"] as? [String: Any])?["kind"] as? String ?? ""
+        if step == "offered" { ring(id, say("offer"), say("offer_text", shop)) }
+        else if let n = ["there": -1, "stuck": -2, "away": -3][ask] { ring(n, say("ask_" + ask), say("ask_" + ask + "_text")) }
+        else { quiet() }
         if step == "to_restaurant" || step == "to_guest" {
             if let w = t?["way"] as? [String: Any], let p = w["path"] as? [[NSNumber]], let q = w["steps"] as? [[String: Any]] {
                 let steps = q.map { Guide.Step(at: ($0["d"] as? NSNumber)?.doubleValue ?? 0, de: $0["de"] as? String ?? "", en: $0["en"] as? String ?? "") }
@@ -81,11 +87,11 @@ import UserNotifications
         if let l = last, Date().timeIntervalSince(sent) > 60, Date().timeIntervalSince(l.timestamp) < 600 { await send() }      // standing still inside a building: still here
     }
     /// No name and no address of the guest: it can be read on the locked screen.
-    private func ring(_ id: Int, _ shop: String) {
+    private func ring(_ id: Int, _ title: String, _ text: String) {
         if rung != id { rung = id; loud = false; shell.note("ring") }
         if loud || UIApplication.shared.applicationState == .active { return }      // the open page rings by itself
         loud = true
-        for (i, b) in Work.bells.enumerated() { Push.local(b, say("offer"), say("offer_text", shop), sound: UNNotificationSound(named: UNNotificationSoundName("ring.wav")), after: 0.1 + Double(i) * 9, urgent: true) }
+        for (i, b) in Work.bells.enumerated() { Push.local(b, title, text, sound: UNNotificationSound(named: UNNotificationSoundName("ring.wav")), after: 0.1 + Double(i) * 9, urgent: true) }
     }
     private func quiet() { if rung != 0 { rung = 0; loud = false; Push.clear(Work.bells) } }
 

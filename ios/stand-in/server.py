@@ -3,17 +3,17 @@ python3 ios/stand-in/server.py 5130"""
 import http.cookies, json, os, random, re, sys, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-WAY = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "way.json"), encoding="utf-8")); LOCK = threading.RLock(); REAL = "https://nucleus-delivery.fly.dev"; kept = {}      # the map itself (public files and tiles) comes from the real server
+WAY = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "way.json"), encoding="utf-8")); LOCK = threading.RLock(); REAL = "https://nucleus-delivery.fly.dev"; kept = {}; MAP = "--map" in sys.argv      # drawing the map stops the virtual phones at GitHub, Safari too (2026-12-20), so only on request. the map itself (public files and tiles) comes from the real server
 PEOPLE = [{"id": 1, "name": "Nucleus Office", "role": "office", "shop": None}, {"id": 2, "name": "Kitchen", "role": "restaurant", "shop": "Saigon Bowl"}, {"id": 3, "name": "Lena Kraus", "role": "driver", "shop": None}]
 HOME = {"office": "/office", "restaurant": "/restaurant", "driver": "/driver"}; lena = {"start": None, "lat": None, "lon": None, "at": None}; orders = []
 
 PAGE = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Stand-in</title>
-<style>body{font:18px/26px system-ui;margin:16px}button{display:block;width:100%;min-height:52px;margin:8px 0;font:inherit}input{font:inherit;min-height:48px;width:100%}#map{position:relative;height:46vh;margin:0 -16px;display:none}#map.on{display:block}.pin{width:22px;height:22px;border-radius:50%;background:#1d4ed8;border:3px solid #fff}</style><link rel="stylesheet" href="/static/vendor/maplibre-gl.css"><body><div id="map"></div><main id="m"></main><script>
+<style>body{font:18px/26px system-ui;margin:16px}button{display:block;width:100%;min-height:52px;margin:8px 0;font:inherit}input{font:inherit;min-height:48px;width:100%}#map{position:relative;height:46vh;margin:0 -16px;display:none}#map.on{display:block}.pin{width:22px;height:22px;border-radius:50%;background:#1d4ed8;border:3px solid #fff}</style><link rel="stylesheet" href="/static/vendor/maplibre-gl.css"><body><div id="map"></div><main id="m"></main><script>const MAP=__MAP__;
 const m=document.querySelector("#m"),$=(s)=>document.querySelector(s);let was="";
 const api=async(u,b)=>{const r=await fetch(u,b?{method:"POST",headers:{"X-ND":"1","Content-Type":"application/json"},body:JSON.stringify(b)}:{});return{...(await r.json()),code:r.status}};
 const show=(h,f)=>{if(h!==was){was=h;m.innerHTML=h;f&&f()}};const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
 let city=null,here=null;window.ndGps=(x,a,o)=>{if(x==="ok"){here={lat:a,lon:o};if(city)city.pins([{id:"me",...here,html:""}])}};
-const draw=async(t,st)=>{const go=t&&t.way&&(st==="to_restaurant"||st==="to_guest");$("#map").classList.toggle("on",!!go);if(!go)return;if(!city){const{CityMap}=await import("/static/js/map.js");if(!city)city=new CityMap($("#map"))}city.way(t.way.path);city.fit(t.way.path,st);if(here)city.pins([{id:"me",...here,html:""}]);window.mapSeen=()=>city.map.queryRenderedFeatures({layers:["way"]}).length;if(city.map.getLayer("way")&&mapSeen()&&city.map.areTilesLoaded()&&!$("#drawn"))m.insertAdjacentHTML("beforeend",'<p id="drawn">Map drawn</p>')};
+const draw=async(t,st)=>{const go=MAP&&t&&t.way&&(st==="to_restaurant"||st==="to_guest");$("#map").classList.toggle("on",!!go);if(!go)return;if(!city){const{CityMap}=await import("/static/js/map.js");if(!city)city=new CityMap($("#map"))}city.way(t.way.path);city.fit(t.way.path,st);if(here)city.pins([{id:"me",...here,html:""}]);window.mapSeen=()=>city.map.queryRenderedFeatures({layers:["way"]}).length;if(city.map.getLayer("way")&&mapSeen()&&city.map.areTilesLoaded()&&!$("#drawn"))m.insertAdjacentHTML("beforeend",'<p id="drawn">Map drawn</p>')};
 const p=location.pathname;
 if(p==="/login"){api("/api/dev/people").then((j)=>show("<h1>Sign in</h1>"+j.people.map((x)=>`<button data-i="${x.id}">${x.shop||x.name}</button>`).join(""),()=>document.querySelectorAll("button").forEach((b)=>b.onclick=async()=>{const j=await api("/api/dev/enter",{id:+b.dataset.i});location.href=j.next})))}
 else if(p==="/driver"){let on1=false;const go=async()=>{const s=await api("/api/d/state");if(s.code===401)return location.href="/login";if(!!s.shift!==on1){on1=!!s.shift;on1?NDApp.start():NDApp.stop()}const t=s.trip,st=t?t.trip:s.shift?"wait":"off",act=(a,b={})=>async()=>{await api("/api/d/"+a,b);go()};
@@ -21,8 +21,8 @@ else if(p==="/driver"){let on1=false;const go=async()=>{const s=await api("/api/
 else if(p==="/restaurant"){let began=false;window.ndRings=(x)=>{document.title=String(x)};const go=async()=>{const s=await api("/api/r/live");if(s.code===401)return location.href="/login";if(!began){began=true;NDKitchen.start()}const o=s.orders.find((x)=>x.status==="placed");show("<h1>Orders</h1>"+(o?`<p>${o.code}</p><button id="y">Accept</button>`:"<p>New orders ring here</p>"),()=>on("#y",async()=>{await api(`/api/r/orders/${o.id}/accept`,{minutes:10});NDKitchen.look();go()}))};go();setInterval(go,3000)}
 else if(p.startsWith("/o/")){const t=p.split("/")[2];let f=false;const go=async()=>{const s=await api("/api/orders/"+t);if(!f&&s.status!=="delivered"){f=true;NDGuest.follow(t)}show("<h1>"+({placed:"Waiting for the restaurant",accepted:"Your food is being cooked",ready:"Your food is ready",picked:"On the way to you",delivered:"Enjoy your meal"}[s.status]||"Order cancelled")+"</h1>")};go();setInterval(go,2000)}
 else{show("<h1>Frankfurt cooks. We ride.</h1>");      // the start page shows the map too: does this phone (and this app) draw it?
- $("#map").classList.add("on");const say=(t)=>m.insertAdjacentHTML("beforeend","<p>"+t+"</p>");const c=document.createElement("canvas").getContext("webgl2");say("WebGL "+(c?c.getParameter(c.RENDERER):"none"));addEventListener("error",(e)=>say("Error "+e.message));
- import("/static/js/map.js").then(({CityMap})=>{const w=[[8.681,50.1205],[8.6803,50.1212],[8.678,50.123]],x=new CityMap($("#map"));if(!x.map)return say("Map failed");x.map.on("error",(e)=>say("Error "+(e.error&&e.error.message)));x.way(w);x.fit(w,"a");let n=0;const t=setInterval(()=>{if(x.map.getLayer("way")&&x.map.queryRenderedFeatures({layers:["way"]}).length&&x.map.areTilesLoaded()){say("Map drawn");clearInterval(t)}else if(++n>80){say("Map failed");clearInterval(t)}},500)}).catch((e)=>say("Map failed "+e))}
+ if(MAP){$("#map").classList.add("on");const say=(t)=>m.insertAdjacentHTML("beforeend","<p>"+t+"</p>");const c=document.createElement("canvas").getContext("webgl2");say("WebGL "+(c?c.getParameter(c.RENDERER):"none"));addEventListener("error",(e)=>say("Error "+e.message));
+ import("/static/js/map.js").then(({CityMap})=>{const w=[[8.681,50.1205],[8.6803,50.1212],[8.678,50.123]],x=new CityMap($("#map"));if(!x.map)return say("Map failed");x.map.on("error",(e)=>say("Error "+(e.error&&e.error.message)));x.way(w);x.fit(w,"a");let n=0;const t=setInterval(()=>{if(x.map.getLayer("way")&&x.map.queryRenderedFeatures({layers:["way"]}).length&&x.map.areTilesLoaded()){say("Map drawn");clearInterval(t)}else if(++n>80){say("Map failed");clearInterval(t)}},500)}).catch((e)=>say("Map failed "+e))}}
 </script></body></html>"""
 
 
@@ -61,8 +61,8 @@ class Stand(BaseHTTPRequestHandler):
             if how: self.send_header("Content-Encoding", how)
             self.end_headers(); self.wfile.write(raw); return
         with LOCK:
-            if p == "/health": return self.out(200, {"ok": True, "stand_in": True})
-            if not p.startswith(("/api/", "/static/", "/tiles/")): return self.out(200, PAGE, kind="text/html")
+            if p == "/health": return self.out(200, {"ok": True, "stand_in": True, "map": MAP})
+            if not p.startswith(("/api/", "/static/", "/tiles/")): return self.out(200, PAGE.replace("__MAP__", "true" if MAP else "false"), kind="text/html")
             if p == "/api/config": return self.out(200, {"push": False})
             if p == "/api/dev/people": return self.out(200, {"people": PEOPLE})
             if p == "/api/shop/saigon-bowl": return self.out(200, {"dishes": [{"id": 1, "name": "Soup"}, {"id": 2, "name": "Noodles"}]})

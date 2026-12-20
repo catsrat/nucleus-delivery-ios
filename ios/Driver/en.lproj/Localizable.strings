@@ -4,4 +4,12 @@
 "app" = "Nucleus Driver";
 "signed_out" = "You were signed out. Please open the app.";
 "offer" = "New delivery";
+"ask_there" = "Are you still there?";
+"ask_there_text" = "Please answer in the app, otherwise your shift ends.";
+"ask_stuck" = "Is everything all right?";
+"ask_stuck_text" = "You have not moved for a while. Please open the app.";
+"ask_away" = "You are leaving our area";
+"ask_away_text" = "Please ride back, otherwise your shift ends in 10 minutes.";
+"ask_ended" = "Your shift has ended";
+"ask_ended_text" = "Open the app to see why.";
 "offer_text" = "Pick up at %@. Tap to take it.";

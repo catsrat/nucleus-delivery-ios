@@ -4,4 +4,12 @@
 "app" = "Nucleus Fahrer";
 "signed_out" = "Du wurdest abgemeldet. Bitte öffne die App.";
 "offer" = "Neue Lieferung";
+"ask_there" = "Bist du noch da?";
+"ask_there_text" = "Bitte antworte in der App, sonst endet deine Schicht.";
+"ask_stuck" = "Ist alles in Ordnung?";
+"ask_stuck_text" = "Du bewegst dich seit einer Weile nicht. Bitte öffne die App.";
+"ask_away" = "Du verlässt unser Gebiet";
+"ask_away_text" = "Bitte fahr zurück, sonst endet deine Schicht in 10 Minuten.";
+"ask_ended" = "Deine Schicht ist beendet";
+"ask_ended_text" = "Öffne die App, dort steht warum.";
 "offer_text" = "Abholen bei %@. Zum Übernehmen tippen.";

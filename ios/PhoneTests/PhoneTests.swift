@@ -48,7 +48,7 @@ final class PhoneTests: XCTestCase {
         print("SAID", name, a.webViews.staticTexts.allElementsBoundByIndex.prefix(8).map(\.label).joined(separator: " | ")); return came && done.label.hasPrefix("Map drawn")
     }
     func test0Map() throws {
-        guard guest("/health")["stand_in"] != nil else { throw XCTSkip() }
+        guard guest("/health")["map"] as? Bool == true else { throw XCTSkip("map only on request: server.py 5130 --map") }
         let s = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari"); s.launch(); s.open(URL(string: base + "/")!); let safari = mapIn(s, "m1_safari"); s.terminate()
         let a = XCUIApplication(bundleIdentifier: "app.nucleustech.delivery.guest"); a.launch(); let app = mapIn(a, "m2_app"); a.terminate(); print("SAID map in Safari:", safari, "map in our app:", app)
         XCTAssertTrue(app || !safari, "Safari draws the map, our app does not")
@@ -64,8 +64,7 @@ final class PhoneTests: XCTestCase {
         // opened, not answered, put away again: it has to go on ringing
         a.activate(); XCTAssertTrue(button(a, "Take it", "Übernehmen").waitForExistence(timeout: 30)); Thread.sleep(forTimeInterval: 6); pocket(a); until("rings again when put away without an answer", 25) { at(50.1212, 8.6811 + Double.random(in: 0...0.00002)); return note.exists }
         a.activate(); tap(button(a, "Take it", "Übernehmen"), "take it"); until("taken") { (lena()["trip"] as? [String: Any])?["trip"] as? String == "to_restaurant" }; until("says where to") { seen(a).contains("Saigon Bowl") }; shot("d4"); tap(button(a, "I have it", "Ich habe es"), "pick up"); until("picked up") { (lena()["trip"] as? [String: Any])?["trip"] as? String == "to_guest" }
-        _ = a.webViews.staticTexts["Map drawn"].waitForExistence(timeout: 15); shot("d4_map")
-        // ride along the way and listen, in the pocket again
+                // ride along the way and listen, in the pocket again
         let me = Who(base, "Lena"), way = (me("/api/d/state")["trip"] as? [String: Any])?["way"] as? [String: Any], path = (way?["path"] as? [[NSNumber]] ?? []).map { $0.map(\.doubleValue) }; XCTAssertGreaterThan(path.count, 5); pocket(a)
         for (p, q) in zip(path, path.dropFirst()) { let m = max(1, Int(hypot((p[1] - q[1]) * 111195, (p[0] - q[0]) * 71265) / 22)); for k in 1...m { at(p[1] + (q[1] - p[1]) * Double(k) / Double(m), p[0] + (q[0] - p[0]) * Double(k) / Double(m)); Thread.sleep(forTimeInterval: 1) } }
         Thread.sleep(forTimeInterval: 4); a.activate(); let s = seen(a); print("SAID", s); XCTAssertTrue(s.contains("say Now") || s.contains("say Jetzt"), s); XCTAssertTrue(s.contains("You have arrived") || s.contains("Du bist da"), s); XCTAssertFalse(s.contains("Geheim")); shot("d5")
