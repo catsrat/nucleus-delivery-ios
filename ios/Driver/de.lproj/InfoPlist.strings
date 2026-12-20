@@ -1,4 +1,4 @@
-"CFBundleDisplayName" = "Nucleus Fahrer";
+"CFBundleDisplayName" = "Hapzo Fahrer";
 "NSLocationWhenInUseUsageDescription" = "Nur während deiner Schicht: um dir Lieferungen in der Nähe anzubieten, dir den Weg zu zeigen, und damit der Gast sieht, wo das Essen ist.";
 "NSCameraUsageDescription" = "Für ein Foto von der Tüte, wenn ein Gast keinen Code hat oder etwas passiert ist.";
 "NSPhotoLibraryUsageDescription" = "Um ein Foto von der Tüte auszuwählen.";

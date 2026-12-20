@@ -1,7 +1,7 @@
 "no_page" = "No connection";
 "no_page_text" = "Please check the internet and try again.";
 "retry" = "Try again";
-"app" = "Nucleus Driver";
+"app" = "Hapzo Driver";
 "signed_out" = "You were signed out. Please open the app.";
 "offer" = "New delivery";
 "ask_there" = "Are you still there?";

@@ -1,6 +1,6 @@
-# Nucleus Delivery for iPhone and iPad
+# Hapzo for iPhone and iPad
 
-The three apps of [Nucleus Delivery](https://nucleustech.app/lieferung), food delivery for Frankfurt am Main without commission: for guests, for restaurants and for drivers.
+The three apps of [Hapzo](https://nucleustech.app/lieferung), food delivery for Frankfurt am Main without commission: for guests, for restaurants and for drivers.
 
 Each app shows our own page and adds what a page cannot do on an iPhone:
 

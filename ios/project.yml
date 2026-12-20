@@ -49,7 +49,7 @@ targets:
       path: Driver/Info.plist
       properties:
         <<: *info
-        CFBundleDisplayName: Nucleus Driver
+        CFBundleDisplayName: Hapzo Driver
         UIBackgroundModes: [location, audio]
         NSLocationWhenInUseUsageDescription: "Only during your shift: to offer you deliveries nearby, to show you the way, and so that the guest sees where the food is."
         NSLocationTemporaryUsageDescriptionDictionary: { Shift: "The exact position is needed to tell you every turn." }
@@ -62,7 +62,7 @@ targets:
       path: Restaurant/Info.plist
       properties:
         <<: *info
-        CFBundleDisplayName: Nucleus Kitchen
+        CFBundleDisplayName: Hapzo Kitchen
         UIBackgroundModes: [remote-notification]
         NSCameraUsageDescription: "For photos of your dishes."
         NSPhotoLibraryUsageDescription: "To choose photos of your dishes."
@@ -73,7 +73,7 @@ targets:
       path: Guest/Info.plist
       properties:
         <<: *info
-        CFBundleDisplayName: Nucleus Delivery
+        CFBundleDisplayName: Hapzo
         CFBundleURLTypes: [{ CFBundleURLName: app.nucleustech.delivery.guest, CFBundleURLSchemes: [nucleus-delivery] }]
   PhoneTests:
     type: bundle.ui-testing
